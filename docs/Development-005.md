@@ -1,0 +1,2 @@
+# Development step 5
+Ownership history and current ownership added independently of choice history. Purchase sets owned; gifts can be recorded without purchase by changing ownership. Beloved requires ownership; leaving ownership clears the flag. Legacy beloved records infer owned, other legacy records remain unknown until edited. Optional ownershipEvents supports old JSON. Three tests added; latest prior CI queued. Migration and UI build not verified.

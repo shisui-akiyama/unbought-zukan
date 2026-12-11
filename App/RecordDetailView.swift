@@ -12,11 +12,26 @@ struct RecordDetailView: View {
         Form {
             Section("基本情報") {
                 Text(record.name)
+                Picker("所有状態", selection: Binding(get: { record.ownership }, set: { state in
+                    var next = record
+                    next.setOwnership(state)
+                    commit(next)
+                })) {
+                    ForEach(Ownership.allCases, id: \.self) { state in Text(ownershipTitle(state)).tag(state) }
+                }
                 Toggle("愛用品", isOn: Binding(get: { record.isBeloved }, set: { value in
                     var next = record
-                    next.isBeloved = value
-                    commit(next)
-                }))
+                    do { try next.setBeloved(value); commit(next) }
+                    catch { errorMessage = "愛用品は所有している物に設定できます。" }
+                })).disabled(record.ownership != .owned)
+            }
+            Section("所有履歴") {
+                ForEach(Array(record.ownershipHistory.enumerated()), id: \.offset) { _, event in
+                    VStack(alignment: .leading) {
+                        Text(ownershipTitle(event.state))
+                        Text(event.date.formatted(date: .abbreviated, time: .shortened)).font(.caption)
+                    }
+                }
             }
             Section("選択履歴") {
                 ForEach(Array(record.history.enumerated()), id: \.offset) { _, event in
@@ -45,6 +60,14 @@ struct RecordDetailView: View {
     @discardableResult private func commit(_ next: ObjectRecord) -> Bool {
         do { try save(next); record = next; errorMessage = nil; return true }
         catch { errorMessage = "保存できませんでした。記録は変更されていません。"; return false }
+    }
+    private func ownershipTitle(_ state: Ownership) -> String {
+        switch state {
+        case .unknown: return "未設定"
+        case .owned: return "所有している"
+        case .none: return "所有していない"
+        case .former: return "以前所有していた"
+        }
     }
     private func title(_ choice: Choice) -> String {
         switch choice {
