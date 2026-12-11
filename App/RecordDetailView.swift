@@ -9,6 +9,8 @@ struct RecordDetailView: View {
     @State private var amount = ""
     @State private var errorMessage: String?
     @State private var editingMetadata = false
+    @State private var confirmingTrash = false
+    @Environment(\.dismiss) private var dismiss
     var body: some View {
         Form {
             Section("基本情報") {
@@ -58,8 +60,16 @@ struct RecordDetailView: View {
                     } catch { errorMessage = "価格は0以上の整数で入力してください。" }
                 }
             }
+            Section { Button("ゴミ箱へ移動", role: .destructive) { confirmingTrash = true } }
             if let errorMessage { Text(errorMessage).foregroundStyle(.secondary) }
         }.navigationTitle(record.name)
+        .confirmationDialog("ゴミ箱へ移動しますか？", isPresented: $confirmingTrash, titleVisibility: .visible) {
+            Button("移動", role: .destructive) {
+                var next = record
+                next.moveToTrash()
+                if commit(next) { dismiss() }
+            }
+        } message: { Text("履歴を含めてゴミ箱から復元できます。") }
         .sheet(isPresented: $editingMetadata) { MetadataEditor(record: record, save: { next in
             try save(next)
             record = next

@@ -9,6 +9,8 @@ struct RootView: View {
     @State private var loaded = false
     @State private var errorMessage: String?
     @State private var showingEntry = false
+    @State private var showingTrash = false
+    private var activeRecords: [ObjectRecord] { records.filter { !$0.isDeleted } }
     @State private var galleryKind: GalleryKind = .all
     @State private var galleryQuery = ""
     @State private var galleryGroup: String?
@@ -26,7 +28,7 @@ struct RootView: View {
                 VStack(spacing: 20) {
                     Text("選ぶことから、好きを知る。")
                     Button("簡易登録") { showingEntry = true }.buttonStyle(.borderedProminent).disabled(!loaded)
-                    Text("記録：\(records.count)件")
+                    Text("記録：\(activeRecords.count)件")
                     if !loaded { Button("読み込みを再試行", action: load) }
                 }.navigationTitle("ホーム")
             }.tabItem { Label("ホーム", systemImage: "house") }
@@ -44,6 +46,7 @@ struct RootView: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
+                            Button("ゴミ箱") { showingTrash = true }
                             Picker("表示方式", selection: Binding(get: { galleryMode }, set: { mode in
                                 var modes = GalleryPreferences.decode(displayModes)
                                 modes[galleryKind.rawValue] = mode
@@ -61,13 +64,13 @@ struct RootView: View {
                             }
                             Picker("分類", selection: $galleryGroup) {
                                 Text("すべての分類").tag(nil as String?)
-                                ForEach(Array(Set(IconCatalog.all.map(\.group) + records.compactMap(\.category))).sorted(), id: \.self) { group in
+                                ForEach(Array(Set(IconCatalog.all.map(\.group) + activeRecords.compactMap(\.category))).sorted(), id: \.self) { group in
                                     Text(group).tag(Optional(group))
                                 }
                             }
                             Picker("タグ", selection: $galleryTag) {
                                 Text("すべてのタグ").tag(nil as String?)
-                                ForEach(Array(Set(records.flatMap(\.tags))).sorted(), id: \.self) { tag in Text(tag).tag(Optional(tag)) }
+                                ForEach(Array(Set(activeRecords.flatMap(\.tags))).sorted(), id: \.self) { tag in Text(tag).tag(Optional(tag)) }
                             }
                         } label: { Label("絞り込み", systemImage: "line.3.horizontal.decrease.circle") }
                     }
@@ -93,6 +96,15 @@ struct RootView: View {
         }
         .tint(Color(red: 0.39, green: 0.55, blue: 0.48))
         .task { if !loaded { load() } }
+        .sheet(isPresented: $showingTrash) {
+            TrashView(records: records.filter(\.isDeleted)) { id in
+                guard let index = records.firstIndex(where: { $0.id == id && $0.isDeleted }) else { throw DetailError.missingRecord }
+                var next = records
+                next[index].restoreFromTrash()
+                try store.save(next)
+                records = next
+            }
+        }
         .sheet(isPresented: $showingEntry) { QuickEntryView { record in
             let next = records + [record]
             try store.save(next)

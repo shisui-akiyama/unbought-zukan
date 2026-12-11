@@ -8,7 +8,7 @@ struct MetadataEditor: View {
     @State private var iconID: String?
     @State private var category: String
     @State private var tags: String
-    @State private var error: String?
+    @State private var errorMessage: String?
     init(record: ObjectRecord, save: @escaping (ObjectRecord) throws -> Void) {
         self.record = record; self.save = save
         _name = State(initialValue: record.name)
@@ -24,7 +24,7 @@ struct MetadataEditor: View {
                 TextField("独自分類（任意）", text: $category)
                 Text("空欄の場合はアイコンの分類を使用します。").font(.caption)
                 TextField("タグ（読点区切り）", text: $tags)
-                if let error { Text(error).foregroundStyle(.secondary) }
+                if let errorMessage { Text(errorMessage).foregroundStyle(.secondary) }
             }.navigationTitle("基本情報を編集")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
@@ -34,10 +34,10 @@ struct MetadataEditor: View {
                             try next.setMetadata(name: name, iconID: iconID, category: category, tags: tags.components(separatedBy: "、"))
                             try save(next)
                             dismiss()
-                        } catch MetadataError.invalidName { error = "名前は1〜200文字で入力してください。" }
-                        catch MetadataError.invalidCategory { error = "分類は80文字以内で入力してください。" }
-                        catch MetadataError.invalidTags { error = "タグは30個まで、各80文字以内です。" }
-                        catch { error = "保存できませんでした。入力内容は保持されています。" }
+                        } catch MetadataError.invalidName { errorMessage = "名前は1〜200文字で入力してください。" }
+                        catch MetadataError.invalidCategory { errorMessage = "分類は80文字以内で入力してください。" }
+                        catch MetadataError.invalidTags { errorMessage = "タグは30個まで、各80文字以内です。" }
+                        catch { errorMessage = "保存できませんでした。入力内容は保持されています。" }
                     } }
                 }
         }

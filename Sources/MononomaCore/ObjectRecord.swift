@@ -21,6 +21,10 @@ public struct ObjectRecord: Identifiable, Codable, Sendable {
     public let id: UUID
     public var name: String
     public var iconID: String?
+    public private(set) var deletedAt: Date?
+    public var isDeleted: Bool { deletedAt != nil }
+    public mutating func moveToTrash(at date: Date = Date()) { if deletedAt == nil { deletedAt = date } }
+    public mutating func restoreFromTrash() { deletedAt = nil }
     public var customCategory: String?
     private var storedTags: [String]?
     public var tags: [String] { storedTags ?? [] }

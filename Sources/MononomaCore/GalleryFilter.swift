@@ -16,7 +16,7 @@ public enum GalleryFilter {
     public static func apply(_ records: [ObjectRecord], kind: GalleryKind = .all, query: String = "", group: String? = nil, tag: String? = nil) -> [ObjectRecord] {
         let terms = query.split(whereSeparator: { $0.isWhitespace }).map { String($0) }
         return records.filter { record in
-            guard kind.matches(record) else { return false }
+            guard !record.isDeleted, kind.matches(record) else { return false }
             let icon = IconCatalog.find(record.iconID)
             guard group == nil || record.category == group else { return false }
             if let tag, !record.tags.contains(tag) { return false }
