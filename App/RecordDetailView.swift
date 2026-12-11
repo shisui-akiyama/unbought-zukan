@@ -1,0 +1,57 @@
+import SwiftUI
+import MononomaCore
+
+enum DetailError: Error { case missingRecord }
+struct RecordDetailView: View {
+    @State var record: ObjectRecord
+    let save: (ObjectRecord) throws -> Void
+    @State private var choice: Choice = .interested
+    @State private var amount = ""
+    @State private var errorMessage: String?
+    var body: some View {
+        Form {
+            Section("基本情報") {
+                Text(record.name)
+                Toggle("愛用品", isOn: Binding(get: { record.isBeloved }, set: { value in
+                    var next = record
+                    next.isBeloved = value
+                    commit(next)
+                }))
+            }
+            Section("選択履歴") {
+                ForEach(Array(record.history.enumerated()), id: \.offset) { _, event in
+                    VStack(alignment: .leading) {
+                        Text(title(event.choice))
+                        Text(event.date.formatted(date: .abbreviated, time: .shortened)).font(.caption)
+                        if let price = event.price { Text(price.formatted(.currency(code: "JPY"))) }
+                    }
+                }
+            }
+            Section("選択を追加") {
+                Picker("選択", selection: $choice) {
+                    ForEach([Choice.interested, .skipped, .purchased, .admired], id: \.self) { value in Text(title(value)).tag(value) }
+                }
+                TextField("価格（任意・円）", text: $amount).keyboardType(.numberPad)
+                Button("履歴に追加") {
+                    do {
+                        let next = try RecordEditing.appendingChoice(to: record, choice: choice, amount: amount)
+                        if commit(next) { amount = "" }
+                    } catch { errorMessage = "価格は0以上の整数で入力してください。" }
+                }
+            }
+            if let errorMessage { Text(errorMessage).foregroundStyle(.secondary) }
+        }.navigationTitle(record.name)
+    }
+    @discardableResult private func commit(_ next: ObjectRecord) -> Bool {
+        do { try save(next); record = next; errorMessage = nil; return true }
+        catch { errorMessage = "保存できませんでした。記録は変更されていません。"; return false }
+    }
+    private func title(_ choice: Choice) -> String {
+        switch choice {
+        case .interested: return "気になる"
+        case .skipped: return "見送り"
+        case .purchased: return "購入"
+        case .admired: return "持たずに楽しむ"
+        }
+    }
+}

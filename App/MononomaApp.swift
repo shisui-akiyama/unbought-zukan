@@ -24,12 +24,20 @@ struct RootView: View {
             }.tabItem { Label("ホーム", systemImage: "house") }
             NavigationStack {
                 List(records) { record in
+                    NavigationLink { RecordDetailView(record: record) { updated in
+                        guard let index = records.firstIndex(where: { $0.id == updated.id }) else { throw DetailError.missingRecord }
+                        var next = records
+                        next[index] = updated
+                        try store.save(next)
+                        records = next
+                    } } label: {
                     VStack(alignment: .leading) {
                         Text(record.name)
                         if let event = record.history.last {
                             Text(label(event.choice)).font(.caption).foregroundStyle(.secondary)
                             if let price = event.price { Text(price.formatted(.currency(code: "JPY"))).font(.caption) }
                         }
+                    }
                     }
                 }.navigationTitle("図鑑")
             }.tabItem { Label("図鑑", systemImage: "book") }
