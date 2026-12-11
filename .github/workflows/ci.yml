@@ -1,0 +1,21 @@
+name: Mononoma CI
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - run: xcodebuild -project Mononoma.xcodeproj -scheme Mononoma -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

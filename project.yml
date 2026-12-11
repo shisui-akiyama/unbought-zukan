@@ -1,0 +1,26 @@
+name: Mononoma
+options:
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  MononomaCore:
+    path: .
+targets:
+  Mononoma:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: MononomaCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: jp.mononoma.app
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: もののま
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+schemes:
+  Mononoma:
+    build:
+      targets:
+        Mononoma: all
