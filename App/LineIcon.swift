@@ -29,7 +29,7 @@ struct LineIcon: View {
                     }
                     let scale = min(canvasSize.width, canvasSize.height) / 64
                     let transform = CGAffineTransform(scaleX: scale, y: scale)
-                    context.stroke(path.applying(transform), with: .foreground, style: StrokeStyle(lineWidth: 2.5 * scale, lineCap: .round, lineJoin: .round))
+                    context.stroke(path.applying(transform), with: .foreground, style: StrokeStyle(lineWidth: max(1.2, 1.9 * scale), lineCap: .round, lineJoin: .round))
                 }
             } else {
                 Image(systemName: IconCatalog.find(id)?.symbol ?? "square.dashed").font(.system(size: size * 0.72))

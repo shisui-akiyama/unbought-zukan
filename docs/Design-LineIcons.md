@@ -1,0 +1,2 @@
+# Approved design direction
+Gender-inclusive, refined product catalogue / museum collection. Warm ivory, deep green, elegant Japanese Mincho and Latin serif headings; system sans-serif controls. Specific font selection and licensing pending. Original vector icons, 64-unit canvas, rounded joins and caps, 1.9-unit stroke with 1.2-point minimum for small sizes. First twenty redesigned from approved visual reference, not pixel-identical. Preserve IDs. Remaining 100 pending. Prior CI 48714859530 succeeded. Visual and new CI verification pending.
