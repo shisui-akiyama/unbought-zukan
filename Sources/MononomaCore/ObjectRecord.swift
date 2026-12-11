@@ -19,6 +19,7 @@ public struct OwnershipEvent: Codable, Sendable {
 public struct ObjectRecord: Identifiable, Codable, Sendable {
     public let id: UUID
     public var name: String
+    public var iconID: String?
     public private(set) var isBeloved: Bool
     private var ownershipEvents: [OwnershipEvent]?
     public var ownershipHistory: [OwnershipEvent] { ownershipEvents ?? [] }

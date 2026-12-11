@@ -32,7 +32,7 @@ struct RootView: View {
                         records = next
                     } } label: {
                     VStack(alignment: .leading) {
-                        Text(record.name)
+                        Label(record.name, systemImage: IconCatalog.find(record.iconID)?.symbol ?? "square.dashed")
                         if let event = record.history.last {
                             Text(label(event.choice)).font(.caption).foregroundStyle(.secondary)
                             if let price = event.price { Text(price.formatted(.currency(code: "JPY"))).font(.caption) }
@@ -75,6 +75,7 @@ private func label(_ choice: Choice) -> String {
 struct QuickEntryView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
+    @State private var iconID: String?
     @State private var amount = ""
     @State private var choice: Choice = .interested
     @State private var errorMessage: String?
@@ -82,7 +83,8 @@ struct QuickEntryView: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("物の名前", text: $name)
+                TextField("物の名前（アイコンで補完可）", text: $name)
+                IconPicker(selection: $iconID)
                 Picker("選択", selection: $choice) {
                     ForEach([Choice.interested, .skipped, .purchased, .admired], id: \.self) { value in Text(label(value)).tag(value) }
                 }
@@ -92,8 +94,8 @@ struct QuickEntryView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("閉じる") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("保存") {
-                    do { try save(QuickEntry.make(name: name, choice: choice, amount: amount)); dismiss() }
-                    catch QuickEntryError.missingName { errorMessage = "名前を入力してください。" }
+                    do { try save(QuickEntry.make(name: name, choice: choice, amount: amount, iconID: iconID)); dismiss() }
+                    catch QuickEntryError.missingName { errorMessage = "名前またはアイコンを選んでください。" }
                     catch QuickEntryError.invalidAmount { errorMessage = "価格は0以上の整数で入力してください。" }
                     catch { errorMessage = "保存できませんでした。入力内容は保持されています。" }
                 } }
