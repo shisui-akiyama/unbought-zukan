@@ -12,7 +12,7 @@ struct GalleryContent<Destination: View>: View {
                     ForEach(records) { record in
                         NavigationLink { destination(record) } label: {
                             VStack(spacing: 10) {
-                                symbol(record).font(.system(size: 44))
+                                LineIcon(id: record.iconID, size: 64)
                                     .frame(maxWidth: .infinity).frame(height: 112)
                                     .background(Color.accentColor.opacity(0.09))
                                     .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -28,7 +28,7 @@ struct GalleryContent<Destination: View>: View {
             List(records) { record in
                 NavigationLink { destination(record) } label: {
                     HStack(spacing: 12) {
-                        symbol(record).font(mode == .simple ? .body : .title2).frame(width: 36)
+                        LineIcon(id: record.iconID, size: mode == .simple ? 24 : 36).frame(width: 36)
                         VStack(alignment: .leading) {
                             Text(record.name)
                             if mode == .list {

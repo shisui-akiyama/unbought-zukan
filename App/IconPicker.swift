@@ -12,7 +12,7 @@ struct IconPicker: View {
                     ForEach(IconCatalog.all.filter { $0.group == group }) { item in
                         Button { selection = item.id } label: {
                             VStack {
-                                Image(systemName: item.symbol).font(.title2)
+                                LineIcon(id: item.id, size: 32)
                                 Text(item.name).font(.caption2)
                             }.frame(minHeight: 52).padding(4)
                             .background(selection == item.id ? Color.accentColor.opacity(0.18) : Color.clear)
@@ -22,7 +22,7 @@ struct IconPicker: View {
                 }
             }
         } label: {
-            Label(IconCatalog.find(selection)?.name ?? "アイコンを選ぶ", systemImage: IconCatalog.find(selection)?.symbol ?? "square.dashed")
+            HStack { LineIcon(id: selection, size: 28); Text(IconCatalog.find(selection)?.name ?? "アイコンを選ぶ") }
         }
     }
 }
