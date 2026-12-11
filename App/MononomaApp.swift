@@ -9,6 +9,9 @@ struct RootView: View {
     @State private var loaded = false
     @State private var errorMessage: String?
     @State private var showingEntry = false
+    @State private var galleryKind: GalleryKind = .all
+    @State private var galleryQuery = ""
+    @State private var galleryGroup: String?
     private var store: RecordStore {
         RecordStore(fileURL: URL.applicationSupportDirectory.appendingPathComponent("Mononoma/records.json"))
     }
@@ -23,7 +26,7 @@ struct RootView: View {
                 }.navigationTitle("ホーム")
             }.tabItem { Label("ホーム", systemImage: "house") }
             NavigationStack {
-                List(records) { record in
+                List(GalleryFilter.apply(records, kind: galleryKind, query: galleryQuery, group: galleryGroup)) { record in
                     NavigationLink { RecordDetailView(record: record) { updated in
                         guard let index = records.firstIndex(where: { $0.id == updated.id }) else { throw DetailError.missingRecord }
                         var next = records
@@ -40,6 +43,37 @@ struct RootView: View {
                     }
                     }
                 }.navigationTitle("図鑑")
+                .searchable(text: $galleryQuery, prompt: "名前・アイコン・分類")
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu {
+                            Picker("物との関係", selection: $galleryKind) {
+                                ForEach(GalleryKind.allCases, id: \.self) { kind in
+                                    Text(galleryTitle(kind)).tag(kind)
+                                }
+                            }
+                            Picker("分類", selection: $galleryGroup) {
+                                Text("すべての分類").tag(nil as String?)
+                                ForEach(Array(Set(IconCatalog.all.map(\.group))).sorted(), id: \.self) { group in
+                                    Text(group).tag(Optional(group))
+                                }
+                            }
+                        } label: { Label("絞り込み", systemImage: "line.3.horizontal.decrease.circle") }
+                    }
+                }
+                .overlay {
+                    if GalleryFilter.apply(records, kind: galleryKind, query: galleryQuery, group: galleryGroup).isEmpty {
+                        ContentUnavailableView("該当する記録はありません", systemImage: "book")
+                    }
+                }
+                .safeAreaInset(edge: .top) {
+                    HStack {
+                        Text(galleryTitle(galleryKind))
+                        if let galleryGroup { Text(galleryGroup) }
+                        Spacer()
+                        Text("\(GalleryFilter.apply(records, kind: galleryKind, query: galleryQuery, group: galleryGroup).count)件")
+                    }.font(.caption).padding(8).background(.bar)
+                }
             }.tabItem { Label("図鑑", systemImage: "book") }
             page("好きを知る", "heart")
             page("発信", "square.and.pencil")
@@ -62,6 +96,16 @@ struct RootView: View {
     }
     private func page(_ title: String, _ symbol: String) -> some View {
         NavigationStack { Text("準備中").navigationTitle(title) }.tabItem { Label(title, systemImage: symbol) }
+    }
+}
+private func galleryTitle(_ kind: GalleryKind) -> String {
+    switch kind {
+    case .all: return "すべて"
+    case .interested: return "気になる"
+    case .skipped: return "見送り"
+    case .purchased: return "購入"
+    case .beloved: return "愛用品"
+    case .admired: return "持たずに楽しむ"
     }
 }
 private func label(_ choice: Choice) -> String {

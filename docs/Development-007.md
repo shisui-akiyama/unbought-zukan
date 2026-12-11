@@ -1,0 +1,2 @@
+# Development step 7
+Gallery filtering by current choice, beloved and non-owned admiration, icon group and multi-term search with width/case/diacritic normalization. Purchase gallery uses latest choice, not ownership; ownership remains independent. Added four tests. Collections, tags, custom categories, kana reading search, display modes and UI verification remain pending. Previous CI run 48710599128 succeeded in all three jobs.
