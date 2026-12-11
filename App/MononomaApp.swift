@@ -12,6 +12,10 @@ struct RootView: View {
     @State private var galleryKind: GalleryKind = .all
     @State private var galleryQuery = ""
     @State private var galleryGroup: String?
+    @AppStorage("gallery.displayModes") private var displayModes = ""
+    @AppStorage("gallery.sort") private var gallerySort: GallerySort = .recent
+    private var galleryMode: GalleryDisplayMode { GalleryPreferences.decode(displayModes)[galleryKind.rawValue] ?? .list }
+    private var visibleRecords: [ObjectRecord] { gallerySort.apply(GalleryFilter.apply(records, kind: galleryKind, query: galleryQuery, group: galleryGroup)) }
     private var store: RecordStore {
         RecordStore(fileURL: URL.applicationSupportDirectory.appendingPathComponent("Mononoma/records.json"))
     }
@@ -26,27 +30,29 @@ struct RootView: View {
                 }.navigationTitle("ホーム")
             }.tabItem { Label("ホーム", systemImage: "house") }
             NavigationStack {
-                List(GalleryFilter.apply(records, kind: galleryKind, query: galleryQuery, group: galleryGroup)) { record in
-                    NavigationLink { RecordDetailView(record: record) { updated in
+                GalleryContent(records: visibleRecords, mode: galleryMode) { record in
+                    RecordDetailView(record: record) { updated in
                         guard let index = records.firstIndex(where: { $0.id == updated.id }) else { throw DetailError.missingRecord }
                         var next = records
                         next[index] = updated
                         try store.save(next)
                         records = next
-                    } } label: {
-                    VStack(alignment: .leading) {
-                        Label(record.name, systemImage: IconCatalog.find(record.iconID)?.symbol ?? "square.dashed")
-                        if let event = record.history.last {
-                            Text(label(event.choice)).font(.caption).foregroundStyle(.secondary)
-                            if let price = event.price { Text(price.formatted(.currency(code: "JPY"))).font(.caption) }
-                        }
-                    }
                     }
                 }.navigationTitle("図鑑")
                 .searchable(text: $galleryQuery, prompt: "名前・アイコン・分類")
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
+                            Picker("表示方式", selection: Binding(get: { galleryMode }, set: { mode in
+                                var modes = GalleryPreferences.decode(displayModes)
+                                modes[galleryKind.rawValue] = mode
+                                displayModes = GalleryPreferences.encode(modes)
+                            })) {
+                                ForEach(GalleryDisplayMode.allCases, id: \.self) { mode in Text(mode.title).tag(mode) }
+                            }
+                            Picker("並び替え", selection: $gallerySort) {
+                                ForEach(GallerySort.allCases, id: \.self) { sort in Text(sort.title).tag(sort) }
+                            }
                             Picker("物との関係", selection: $galleryKind) {
                                 ForEach(GalleryKind.allCases, id: \.self) { kind in
                                     Text(galleryTitle(kind)).tag(kind)
@@ -62,7 +68,7 @@ struct RootView: View {
                     }
                 }
                 .overlay {
-                    if GalleryFilter.apply(records, kind: galleryKind, query: galleryQuery, group: galleryGroup).isEmpty {
+                    if visibleRecords.isEmpty {
                         ContentUnavailableView("該当する記録はありません", systemImage: "book")
                     }
                 }
@@ -71,7 +77,7 @@ struct RootView: View {
                         Text(galleryTitle(galleryKind))
                         if let galleryGroup { Text(galleryGroup) }
                         Spacer()
-                        Text("\(GalleryFilter.apply(records, kind: galleryKind, query: galleryQuery, group: galleryGroup).count)件")
+                        Text("\(visibleRecords.count)件")
                     }.font(.caption).padding(8).background(.bar)
                 }
             }.tabItem { Label("図鑑", systemImage: "book") }
@@ -108,7 +114,7 @@ private func galleryTitle(_ kind: GalleryKind) -> String {
     case .admired: return "持たずに楽しむ"
     }
 }
-private func label(_ choice: Choice) -> String {
+func label(_ choice: Choice) -> String {
     switch choice {
     case .interested: return "気になる"
     case .skipped: return "見送り"
