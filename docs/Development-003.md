@@ -1,0 +1,2 @@
+# Development step 3
+Quick entry, optional price, four choice types, gallery list, and atomic persistence wired to SwiftUI. Failed load disables registration; failed save preserves form. Three test methods added. Prior CI was queued at start; no iOS build result yet. Name currently required; icon-based auto-name and beloved entry remain pending. JSON is interim. Next: CI verification, detail and choice history, icon registration.
