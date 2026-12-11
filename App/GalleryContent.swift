@@ -32,7 +32,8 @@ struct GalleryContent<Destination: View>: View {
                         VStack(alignment: .leading) {
                             Text(record.name)
                             if mode == .list {
-                                if let group = IconCatalog.find(record.iconID)?.group { Text(group).font(.caption).foregroundStyle(.secondary) }
+                                if let group = record.category { Text(group).font(.caption).foregroundStyle(.secondary) }
+                                if !record.tags.isEmpty { Text(record.tags.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary) }
                                 if let event = record.history.last {
                                     Text(label(event.choice)).font(.caption).foregroundStyle(.secondary)
                                     if let price = event.price { Text(price.formatted(.currency(code: "JPY"))).font(.caption) }

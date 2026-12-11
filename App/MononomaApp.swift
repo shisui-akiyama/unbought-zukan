@@ -12,10 +12,11 @@ struct RootView: View {
     @State private var galleryKind: GalleryKind = .all
     @State private var galleryQuery = ""
     @State private var galleryGroup: String?
+    @State private var galleryTag: String?
     @AppStorage("gallery.displayModes") private var displayModes = ""
     @AppStorage("gallery.sort") private var gallerySort: GallerySort = .recent
     private var galleryMode: GalleryDisplayMode { GalleryPreferences.decode(displayModes)[galleryKind.rawValue] ?? .list }
-    private var visibleRecords: [ObjectRecord] { gallerySort.apply(GalleryFilter.apply(records, kind: galleryKind, query: galleryQuery, group: galleryGroup)) }
+    private var visibleRecords: [ObjectRecord] { gallerySort.apply(GalleryFilter.apply(records, kind: galleryKind, query: galleryQuery, group: galleryGroup, tag: galleryTag)) }
     private var store: RecordStore {
         RecordStore(fileURL: URL.applicationSupportDirectory.appendingPathComponent("Mononoma/records.json"))
     }
@@ -39,7 +40,7 @@ struct RootView: View {
                         records = next
                     }
                 }.navigationTitle("図鑑")
-                .searchable(text: $galleryQuery, prompt: "名前・アイコン・分類")
+                .searchable(text: $galleryQuery, prompt: "名前・アイコン・分類・タグ")
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
@@ -60,9 +61,13 @@ struct RootView: View {
                             }
                             Picker("分類", selection: $galleryGroup) {
                                 Text("すべての分類").tag(nil as String?)
-                                ForEach(Array(Set(IconCatalog.all.map(\.group))).sorted(), id: \.self) { group in
+                                ForEach(Array(Set(IconCatalog.all.map(\.group) + records.compactMap(\.category))).sorted(), id: \.self) { group in
                                     Text(group).tag(Optional(group))
                                 }
+                            }
+                            Picker("タグ", selection: $galleryTag) {
+                                Text("すべてのタグ").tag(nil as String?)
+                                ForEach(Array(Set(records.flatMap(\.tags))).sorted(), id: \.self) { tag in Text(tag).tag(Optional(tag)) }
                             }
                         } label: { Label("絞り込み", systemImage: "line.3.horizontal.decrease.circle") }
                     }
@@ -76,6 +81,7 @@ struct RootView: View {
                     HStack {
                         Text(galleryTitle(galleryKind))
                         if let galleryGroup { Text(galleryGroup) }
+                        if let galleryTag { Text(galleryTag) }
                         Spacer()
                         Text("\(visibleRecords.count)件")
                     }.font(.caption).padding(8).background(.bar)

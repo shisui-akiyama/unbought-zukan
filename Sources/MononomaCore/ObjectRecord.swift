@@ -9,6 +9,7 @@ public struct ChoiceEvent: Codable, Equatable, Sendable {
         self.choice = choice; self.date = date; self.price = price
     }
 }
+public enum MetadataError: Error { case invalidName, invalidCategory, invalidTags }
 public enum RecordError: Error { case invalidPrice, belovedRequiresOwnership }
 public enum Ownership: String, Codable, CaseIterable, Sendable { case unknown, owned, none, former }
 public struct OwnershipEvent: Codable, Sendable {
@@ -20,6 +21,20 @@ public struct ObjectRecord: Identifiable, Codable, Sendable {
     public let id: UUID
     public var name: String
     public var iconID: String?
+    public var customCategory: String?
+    private var storedTags: [String]?
+    public var tags: [String] { storedTags ?? [] }
+    public var category: String? { customCategory ?? IconCatalog.find(iconID)?.group }
+    public mutating func setMetadata(name: String, iconID: String?, category: String, tags: [String]) throws {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty, clean.count <= 200 else { throw MetadataError.invalidName }
+        let cat = category.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard cat.count <= 80 else { throw MetadataError.invalidCategory }
+        var seen = Set<String>()
+        let normalized = tags.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }.filter { seen.insert($0.folding(options: [.caseInsensitive, .widthInsensitive], locale: Locale(identifier: "ja_JP"))).inserted }
+        guard normalized.count <= 30, normalized.allSatisfy({ $0.count <= 80 }) else { throw MetadataError.invalidTags }
+        self.name = clean; self.iconID = iconID; self.customCategory = cat.isEmpty ? nil : cat; self.storedTags = normalized
+    }
     public private(set) var isBeloved: Bool
     private var ownershipEvents: [OwnershipEvent]?
     public var ownershipHistory: [OwnershipEvent] { ownershipEvents ?? [] }

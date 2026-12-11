@@ -8,10 +8,14 @@ struct RecordDetailView: View {
     @State private var choice: Choice = .interested
     @State private var amount = ""
     @State private var errorMessage: String?
+    @State private var editingMetadata = false
     var body: some View {
         Form {
             Section("基本情報") {
                 Text(record.name)
+                if let category = record.category { Text("分類：\(category)") }
+                if !record.tags.isEmpty { Text(record.tags.joined(separator: " · ")).font(.caption) }
+                Button("基本情報を編集") { editingMetadata = true }
                 Picker("所有状態", selection: Binding(get: { record.ownership }, set: { state in
                     var next = record
                     next.setOwnership(state)
@@ -56,6 +60,11 @@ struct RecordDetailView: View {
             }
             if let errorMessage { Text(errorMessage).foregroundStyle(.secondary) }
         }.navigationTitle(record.name)
+        .sheet(isPresented: $editingMetadata) { MetadataEditor(record: record, save: { next in
+            try save(next)
+            record = next
+            errorMessage = nil
+        }) }
     }
     @discardableResult private func commit(_ next: ObjectRecord) -> Bool {
         do { try save(next); record = next; errorMessage = nil; return true }
